@@ -1,0 +1,24 @@
+# Maven / Mule build output
+target/
+.mule/
+
+# IDE / tooling
+.idea/
+*.iml
+.project
+.classpath
+.settings/
+.factorypath
+.vscode/
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Local Maven settings that may contain credentials — NEVER commit
+settings.xml
+**/*credentials*
+**/secure-*.properties
+
+# Logs
+*.log

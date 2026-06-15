@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:api-gateway="http://www.mulesoft.org/schema/mule/api-gateway" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce" xmlns:validation="http://www.mulesoft.org/schema/mule/validation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd  http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/mule/api-gateway/current/mule-api-gateway.xsd http://www.mulesoft.org/schema/mule/validation http://www.mulesoft.org/schema/mule/validation/current/mule-validation.xsd">
+    <http:listener-config name="Aurora-Partner-Web-Service-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8081" />
+    </http:listener-config>
+    <apikit:config name="Aurora-Partner-Web-Service-config" api="resource::9e0689a4-bf40-4968-9c23-84271a29099e:aurora-partner-web-service-sandbox:2.0.1:raml:zip:Aurora Partner Web Service.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <salesforce:sfdc-config name="Salesforce_Config" doc:name="Salesforce Config" doc:id="eaa62977-6474-4c73-95c9-1c85cf5712a3" fetchAllApexSoapMetadata="true" fetchAllApexRestMetadata="true">
+        <salesforce:oauth-client-credentials-connection>
+            <salesforce:oauth-client-credentials clientId="${salesforce.clientId}" clientSecret="${salesforce.clientSecret}" tokenUrl="https://aurora-expeditions--aex.sandbox.my.salesforce.com/services/oauth2/token" />
+        </salesforce:oauth-client-credentials-connection>
+    </salesforce:sfdc-config>
+    <api-gateway:autodiscovery apiId="20542205" ignoreBasePath="true" doc:name="API Autodiscovery" doc:id="cecbe109-941d-43b0-ad02-f0926c577f47" flowRef="Aurora-Partner-Web-Service-main" />
+    <flow name="Aurora-Partner-Web-Service-main">
+        <http:listener config-ref="Aurora-Partner-Web-Service-httpListenerConfig" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="Aurora-Partner-Web-Service-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:BAD_REQUEST">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Bad request"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">400</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:METHOD_NOT_ALLOWED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Method not allowed"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">405</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">406</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">415</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">501</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="Aurora-Partner-Web-Service-console">
+        <http:listener config-ref="Aurora-Partner-Web-Service-httpListenerConfig" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="Aurora-Partner-Web-Service-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="get:\packages:Aurora-Partner-Web-Service-config">
+        <validation:is-number doc:name="Validate First Parameter" doc:id="eeb68448-464f-45ab-8a82-05ad77988aba" message="Can not go beyond 20" value="#[message.attributes.queryParams.first]" locale="US" minValue="1" maxValue="20" numberType="INTEGER" />
+        <ee:transform doc:name="Transform Message" doc:id="956396cd-0631-43b3-a914-871c4a849daf">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	first:attributes.queryParams.first,
+	skip:attributes.queryParams.offset,
+	isPartner: "1" as Number,
+	expeditionDate:attributes.queryParams.expeditionDate,
+	region:attributes.queryParams.region,
+	packageType:'Voyage'
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <set-variable value="#[message.attributes.queryParams.expeditionDate as Date default null]" doc:name="Travel Date" doc:id="3dc0ed41-9265-4486-9af4-3f61362df2b2" variableName="TravelDate" />
+        <choice doc:name="Choice" doc:id="6feb46f9-a7be-4fd3-8f57-aa95468a4198">
+            <when expression="#[(vars.TravelDate != null and vars.TravelDate &gt;= now() as Date) or vars.TravelDate == null]">
+                <salesforce:invoke-apex-rest-method className="getAllPackages" methodName="getPackages^/getAllPackages^HttpPost^string^first=Integer, skip=Integer, isPartner=Integer, expeditionDate=string, region=string, packageType=string" doc:name="Invoke apex rest method" doc:id="8528c8c3-6c32-4818-8741-7f5fddc14257" config-ref="Salesforce_Config" />
+                <ee:transform doc:name="Transform Message" doc:id="a83d3a92-16e1-4361-8afb-df16df47d8bd">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/java
+---
+payload[0]]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+                <ee:transform doc:name="Transform Message1" doc:id="ec77ffa8-a911-4724-b842-a2d0e9346bd3">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+read(payload as String, "application/json")]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+                <ee:transform doc:name="Transform Message2" doc:id="a4005586-53e2-41db-97b0-e81ed594cf05">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json  
+---
+{
+  extensions: null,
+  errors: null,
+  TotalPackageCount : payload[0].TotalPackageCount,
+  data: {
+    Package: payload map (obj, index) -> {
+      TotalCount: obj.TotalPackageCount,
+      Id: obj.Id,
+      Name: obj.Name,
+      PriceSubHeading: obj.PriceSub_Heading,
+      AdditionalPromotionText: obj.AdditionalPromotionText,
+      CurrencySetup: obj.Currency_Setup,
+      Category: obj.KaptioTravel_Category,
+      Description: obj.KaptioTravel_Description,
+      ExternalName: obj.KaptioTravel_ExternalName,
+      IsActive: obj.KaptioTravel_IsActive,
+      VoyageType: obj.VoyageType,
+      Map_URL: obj.Map_URL,
+      Length: obj.KaptioTravel_Length,
+      TravelDate: obj.Travel_Date,
+      MainRegion: obj.Main_Region,
+      SubRegion: obj.Sub_Region,
+      StopSell:  obj.StopSell,
+      PackageStartLocation: {
+        City: obj.PackageStartLocationCity,
+        Country: obj.PackageStartLocationCountry,
+        Continent: obj.PackageStartLocationContinent,
+        FullLocationName: obj.KaptioTravel_StartLocationFullName
+      },
+      PackageEndLocation: {
+        City: obj.PackageEndLocationCity,
+        Country: obj.PackageEndLocationCountry,
+        Continent: obj.PackageEndLocationContinent,
+        FullLocationName: obj.KaptioTravel_EndLocationFullName
+      },
+      Components: 
+        if (isEmpty(obj.Components))
+          null
+        else
+          obj.Components map (component, index) -> {
+            RecordType: component.KaptioTravel_RecordType,
+            ComponentOptions: 
+              if (isEmpty(component.ComponentOptions))
+                null
+              else
+                component.ComponentOptions map (comOption, index) -> {
+                  Name: comOption.Name,
+                  IsDeleted: comOption.KaptioTravel_IsDeleted,
+                  OptionName: comOption.KaptioTravel_OptionName,
+                  PriceCategory: {
+                    Name: comOption.KaptioTravel_PriceCategoryName,
+                    ExternalName: comOption.KaptioTravel_ExternalName,
+                    Price_Category_Code: comOption.Price_Category_Code
+                  }
+                }
+          },
+      Days: 
+        if (isEmpty(obj.days))
+          null
+        else
+          obj.days map (day, index) -> {
+            Name: day.Name,
+            DayLocations: 
+              if (isEmpty(day.DayLocations))
+                null
+              else
+                day.DayLocations map (location, index) -> {
+                  Name: location.Name
+                },
+            DayInformations: 
+              if (isEmpty(day.DayInformations))
+                null
+              else
+                day.DayInformations map (dayInfo, index) -> {
+                  Name: dayInfo.Name,
+                  Value: dayInfo.KaptioTravel_Value,
+                  Web_Content: dayInfo.Web_Content
+                }
+          },
+      Informations: 
+        if (isEmpty(obj.Informations))
+          null
+        else
+          obj.Informations map (info, index) -> {
+            Name: info.Name,
+            Key: info.KaptioTravel_Key,
+            Value: info.KaptioTravel_Value,
+            Web_Content: info.Web_Content
+          }
+    }
+  }
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </when>
+            <otherwise>
+                <ee:transform doc:name="Transform Message" doc:id="1619c542-c267-4aa2-b338-30e0a6c287fd">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    extensions: null,
+    errors: "Please ensure that you use todays date or a future date for parameter {expeditionDate}",
+    data: {
+    }
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </otherwise>
+        </choice>
+        <error-handler>
+            <on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="e1a880d2-2049-4b12-8bea-2b9e9847978f" type="VALIDATION:INVALID_NUMBER">
+                <set-payload value="#[error.description]" doc:name="Set Payload" doc:id="035dc0cf-fb0f-4cdc-bfc9-3cada8c41580" />
+                <ee:transform doc:name="Transform Message" doc:id="b04a760f-75a1-4b23-8ccc-91ea8411087f">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    extensions: null,
+    errors: payload,
+    data: {
+    }
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="get:\service:Aurora-Partner-Web-Service-config">
+        <ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/java
+---
+{
+	voyage:attributes.queryParams.voyage,
+	isPartner: "1" as Number,
+	currencyCode:attributes.queryParams.currency
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        <salesforce:invoke-apex-rest-method doc:name="Invoke apex rest method" doc:id="d0748653-93eb-470d-b1a6-fa8509af1dd4" config-ref="Salesforce_Config" className="ServiceController" methodName="getServiceSetup^/ServiceController^HttpPost^string^voyage=string, isPartner=Integer, currencyCode=String" />
+        <ee:transform doc:name="Transform Message1" doc:id="459fd9bb-c663-4e7d-98e8-9c2c92beb45e">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+--- read(payload.getServiceSetupOutput as String,"application/JSON")]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+</mule>
